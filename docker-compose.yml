@@ -1,0 +1,43 @@
+networks:
+    docker-mailserver:
+        external: false
+services:
+    mailserver:
+        image: registry.homayouni.info/docker-mailserver/docker-mailserver:latest
+        networks:
+            - docker-mailserver
+        container_name: mailserver
+        hostname: mail.homayouni.info
+        ports:
+            - "587:587"
+            - "110:110"
+            - "143:143"
+        volumes:
+            - ./docker-data/dms/mail-data/:/var/mail/
+            - ./docker-data/dms/mail-state/:/var/mail-state/
+            - ./docker-data/dms/mail-logs/:/var/log/mail/
+            - ./docker-data/dms/config/:/tmp/docker-mailserver/
+            - ./docker-data/nginx-proxy/certs/:/etc/letsencrypt/
+            - /etc/localtime:/etc/localtime:ro
+        environment:
+            - ENABLE_FAIL2BAN=0
+            - PERMIT_DOCKER=network
+            - ONE_DIR=1
+            - ENABLE_POSTGREY=0
+            - ENABLE_CLAMAV=0
+            - ENABLE_SPAMASSASSIN=0
+            - SPOOF_PROTECTION=0
+        cap_add:
+            - NET_ADMIN
+            - SYS_PTRACE
+    roundcubeemail:
+        networks:
+            - docker-mailserver
+        image: registry.homayouni.info/roundcube/roundcubemail:latest
+        container_name: roundcubemail
+        hostname: roundcube.homayouni.info
+        ports:
+            - "127.0.0.1:8080:80"
+        environment:
+          - ROUNDCUBEMAIL_SMTP_SERVER=mail.homayouni.info
+          - ROUNDCUBEMAIL_DEFAULT_HOST=mail.homayouni.info
